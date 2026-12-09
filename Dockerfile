@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 WORKDIR /app
 COPY package*.json LICENSE ./
 RUN npm ci --omit=dev && npm cache clean --force && mkdir /app/data && chown node:node /app/data
