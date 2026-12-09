@@ -5,6 +5,8 @@ This project uses versioned releases. Dates and private development identifiers 
 
 ## [Unreleased]
 
+- Add an original SVG project mark and reproducible Admin screenshots using only synthetic data.
+
 - Add Chinese and English self-hosting documentation, including Docker Run, Compose, app permissions, personal OAuth and deployment isolation.
 - Adopt the MIT license and add contribution and vulnerability reporting guidance.
 - Add GitHub Actions regression testing and versioned GHCR image publication on stable releases.

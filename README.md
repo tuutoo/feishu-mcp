@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo.svg" alt="Feishu MCP project logo" width="112" height="112"></p>
+
 # Feishu / Lark MCP
 
 **简体中文** | [English](README.en.md)
@@ -18,6 +20,7 @@
 ## 目录
 
 - [功能概览](#功能概览)
+- [管理后台演示](#管理后台演示)
 - [架构与身份](#架构与身份)
 - [快速开始](#快速开始)
 - [飞书与 Lark 配置](#飞书与-lark-配置)
@@ -53,6 +56,24 @@ v1.0.1 定义 **107 个工具**：97 个应用身份工具（52 只读、45 写�
 - 独立 Admin 页面：按模块/单工具控制读写、管理客户端与个人授权、连接检查、有限调用日志。
 - 通过 OpenAPI 生成原生 Markdown 标题、列表、表格、图片与格式化内容，不依赖浏览器自动化。
 - 不提供删除资源、任意 URL 请求、通用本地文件读取或个人身份写入工具。
+
+## 管理后台演示
+
+以下为 v1.0.1 实际 Admin 前端的本地演示截图。账号、授权、调用统计及时间均为虚构数据，并非真实服务或真实飞书账户。
+
+### 工具权限与运行概览
+
+![管理后台工具权限与运行概览](docs/assets/admin-overview.png)
+
+### MCP 客户端管理
+
+![ChatGPT 与 Gemini 客户端授权管理](docs/assets/admin-clients.png)
+
+### 个人身份授权
+
+![独立个人授权卡片及对应的待确认状态](docs/assets/admin-authorization.png)
+
+安装项目开发依赖及 Microsoft Edge 后，执行 `npm run docs:screenshots` 可在本地重新生成演示截图。脚本仅加载真实前端文件和虚构数据，不读取生产配置，不请求飞书 API。项目标识为原创 SVG，与飞书/Lark 官方标识无关。
 
 ## 架构与身份
 

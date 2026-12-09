@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo.svg" alt="Feishu MCP project logo" width="112" height="112"></p>
+
 # Feishu / Lark MCP
 
 [简体中文](README.md) | **English**
@@ -18,6 +20,7 @@ Designed for a trusted single owner or organization administrator, not a multi-t
 ## Contents
 
 - [Features](#features)
+- [Admin dashboard preview](#admin-dashboard-preview)
 - [Architecture and identities](#architecture-and-identities)
 - [Quick start](#quick-start)
 - [Feishu and Lark configuration](#feishu-and-lark-configuration)
@@ -53,6 +56,24 @@ v1.0.1 defines **107 tools**: 97 application-identity tools (52 read-only and 45
 - Independent Admin UI: module/tool policies, client and personal authorization management, connection checks and bounded telemetry.
 - Native Markdown headings, lists, tables, images and formatting through OpenAPI rather than browser automation.
 - No resource deletion, arbitrary URL requests, generic local file reads or personal-identity write tools.
+
+## Admin dashboard preview
+
+These screenshots show the actual v1.0.1 Admin frontend rendered locally with synthetic accounts, grants, call counts and dates. They do not depict a live service or real Feishu accounts. The current Admin interface is in Chinese.
+
+### Tool policy and service overview
+
+![Admin dashboard tool policy and service overview](docs/assets/admin-overview.png)
+
+### MCP client management
+
+![ChatGPT and Gemini client authorization management](docs/assets/admin-clients.png)
+
+### Personal identity authorization
+
+![Independent personal grant cards and matching pending confirmation](docs/assets/admin-authorization.png)
+
+With development dependencies and Microsoft Edge installed, run `npm run docs:screenshots` to regenerate the demo locally. The script loads only actual frontend files and synthetic data, without reading production configuration or calling Feishu APIs. The original SVG project mark is not an official Feishu/Lark logo.
 
 ## Architecture and identities
 

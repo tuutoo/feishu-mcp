@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Feishu MCP project mark</title>
+  <desc id="desc">Two interlocking channels connecting three nodes on a midnight blue field.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#12243e"/>
+      <stop offset="1" stop-color="#071629"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#86e7ff"/>
+      <stop offset="1" stop-color="#4a91fa"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#a2ffe0"/>
+      <stop offset="1" stop-color="#37c9b7"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="122" height="122" rx="29" fill="url(#background)" stroke="#315071" stroke-width="2"/>
+  <path d="M23 52V40a15 15 0 0 1 15-15h14M76 103h14a15 15 0 0 0 15-15V76" fill="none" stroke="#2a4765" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M39 73V49a13 13 0 0 1 13-13h20" fill="none" stroke="url(#cyan)" stroke-width="12" stroke-linecap="round"/>
+  <path d="M89 55v24a13 13 0 0 1-13 13H56" fill="none" stroke="url(#mint)" stroke-width="12" stroke-linecap="round"/>
+  <path d="M39 73h13a12 12 0 0 0 10.4-6l3.2-5.5A12 12 0 0 1 76 55h13" fill="none" stroke="#e7f7ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="36" r="9" fill="#86e7ff" stroke="#10223a" stroke-width="3"/>
+  <circle cx="56" cy="92" r="9" fill="#a2ffe0" stroke="#10223a" stroke-width="3"/>
+  <circle cx="64" cy="64" r="8" fill="#f5fbff" stroke="#10223a" stroke-width="3"/>
+</svg>
