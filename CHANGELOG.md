@@ -5,6 +5,8 @@ This project uses versioned releases. Dates and private development identifiers 
 
 ## [Unreleased]
 
+- Document the published GHCR image and add automated bilingual release documentation consistency checks.
+
 - Add an original SVG project mark and reproducible Admin screenshots using only synthetic data.
 
 - Add Chinese and English self-hosting documentation, including Docker Run, Compose, app permissions, personal OAuth and deployment isolation.

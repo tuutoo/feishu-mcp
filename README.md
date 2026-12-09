@@ -40,7 +40,7 @@ v1.0.3 定义 **109 个工具**：99 个应用身份工具（52 只读、47 写�
 | 模块 | 数量 | 主要能力 |
 | --- | ---: | --- |
 | 连接检查 | 1 | 验证应用凭据 |
-| 云文档 | 11 | 读取正文与块、创建/追加 Markdown、原生图片、指定块修改 |
+| 云文档 | 11 | 读取正文与块、创建/追加 Markdown、原生图片、富文本查找替换、按索引删除块 |
 | 云盘 | 7 | 根目录、列表、标题搜索、文件夹、复制和移动 |
 | 知识库 Wiki | 13 | 空间、节点、目录树、创建/编辑/移动节点、文档归档及任务状态 |
 | 日历 | 7 | 日历、日程查询及创建、更新 |
@@ -59,7 +59,7 @@ v1.0.3 定义 **109 个工具**：99 个应用身份工具（52 只读、47 写�
 
 ## 管理后台演示
 
-以下为 v1.0.1 实际 Admin 前端的本地演示截图。账号、授权、调用统计及时间均为虚构数据，并非真实服务或真实飞书账户。
+以下为 v1.0.3 实际 Admin 前端的本地演示截图。账号、授权、调用统计及时间均为虚构数据，并非真实服务或真实飞书账户。
 
 ### 工具权限与运行概览
 
@@ -99,11 +99,11 @@ MCP OAuth 与个人 OAuth 是两套独立流程。应用身份不是用户身份
 1. 创建对应平台的企业自建应用，取得 App ID / Secret。
 2. 开通需要的应用权限，按需启用机器人，配置资源访问范围并发布应用。
 3. 准备 Docker 主机、自己的 HTTPS 域名和本项目源码。
-4. 按下文创建 `.env`，构建镜像，通过 Docker Run 或 Compose 启动。
+4. 按下文创建 `.env`，拉取公开镜像（或从源码构建），通过 Docker Run 或 Compose 启动。
 5. 配置 HTTPS 反向代理，检查 `/healthz`，关联 AI 客户端。
 6. 如需个人身份，额外配置用户权限及 OAuth 回调，在 Admin 中确认绑定。
 
-先只读运行，用独立测试资源验证，再逐步启用写入。所有示例域名、镜像名及标识均为通用占位信息，没有预配置的公共 MCP 服务。
+先只读运行，用独立测试资源验证，再逐步启用写入。示例部署域名与标识为占位信息，GHCR 地址为实际公开镜像；没有预配置的公共 MCP 服务。
 
 ## 飞书与 Lark 配置
 
@@ -205,10 +205,16 @@ ENABLE_WRITE=false
 ENABLE_USER_OAUTH=false
 USER_OAUTH_SCOPES=
 MCP_PORT=8787
-IMAGE=feishu-mcp:1.0.3
+IMAGE=ghcr.io/tuutoo/feishu-mcp:1.0.3
 ```
 
-直接从源码构建本地镜像，无需公共 Docker Hub 账号：
+推荐直接拉取已发布的 Linux amd64 GHCR 镜像（无需登录）：
+
+```bash
+docker pull ghcr.io/tuutoo/feishu-mcp:1.0.3
+```
+
+也可从源码构建本地镜像，将 `IMAGE` 改为 `feishu-mcp:1.0.3`（Docker Run 同时替换命令最后的镜像名）：
 
 ```bash
 docker build -t feishu-mcp:1.0.3 .
@@ -248,7 +254,7 @@ docker run -d \
   --health-interval=30s \
   --health-timeout=5s \
   --health-retries=3 \
-  feishu-mcp:1.0.3
+  ghcr.io/tuutoo/feishu-mcp:1.0.3
 
 docker ps --filter name=feishu-mcp
 curl -fsS http://127.0.0.1:8787/healthz
@@ -258,21 +264,21 @@ curl -fsS http://127.0.0.1:8787/healthz
 
 ### 方式 B：Docker Compose / Stack
 
-仓库自带 [compose.yaml](compose.yaml)，含持久化命名卷、只读根文件系统、安全选项、健康检查。准备 `.env` 后：
+仓库自带 [compose.yaml](compose.yaml)，含持久化命名卷、只读根文件系统、安全选项、健康检查。使用默认公开镜像的 `.env` 后：
 
 ```bash
-# Locally built image
+# Published image
 docker compose config --quiet
-docker compose up -d --pull never
+docker compose pull
+docker compose up -d
 docker compose ps
 curl -fsS http://127.0.0.1:8787/healthz
 ```
 
-如果 `IMAGE` 指向已发布的镜像仓库，改用：
+如果使用本地构建镜像，将 `IMAGE` 改为 feishu-mcp:1.0.3，然后：
 
 ```bash
-docker compose pull
-docker compose up -d
+docker compose up -d --pull never
 docker compose ps
 ```
 
@@ -476,6 +482,7 @@ USER_OAUTH_SCOPES=contact:user.base:readonly docx:document:readonly drive:drive:
 
 ```bash
 npm ci
+npm run docs:check
 npm test
 npm run test:browser
 npm audit --omit=dev
@@ -504,4 +511,4 @@ compose.yaml
 
 ## GitHub Actions 与镜像发布
 
-CI 在 main 分支推送、针对 main 的 PR 及手动运行时执行 Node.js/Edge 测试、依赖审计、Docker 构建和隔离冒烟测试。创建并发布正式 GitHub Release（标签须与 package.json 一致，例如 v1.0.3）后，发布流程重新执行 CI，并将已测试的 Linux amd64 镜像推送至 ghcr.io/<owner>/<repository>:1.0.3。使用内置 GITHUB_TOKEN，不需要私人 Docker Hub 密钥。仅发布精确版本标签，不自动覆盖 latest，不自动部署服务器。首次发布后在 GitHub Packages 中确认镜像可见性和仓库关联；公开拉取需要将包设为公开。尚未发布时按上述本地构建步骤部署。维护者应保护 main 和发布标签，并启用私密漏洞报告。
+CI 在 main 分支推送、针对 main 的 PR 及手动运行时执行双语文档一致性检查、Node.js/Edge 测试、依赖审计、Docker 构建和隔离冒烟测试。创建并发布正式 GitHub Release（标签须与 package.json 一致，例如 v1.0.3）后，发布流程重新执行 CI，并将已测试的 Linux amd64 镜像推送至 ghcr.io/<owner>/<repository>:1.0.3。使用内置 GITHUB_TOKEN，不需要私人 Docker Hub 密钥。仅发布精确版本标签，不自动覆盖 latest，不自动部署服务器。首次发布后在 GitHub Packages 中确认镜像可见性和仓库关联；公开拉取需要将包设为公开。尚未发布时按上述本地构建步骤部署。维护者应保护 main 和发布标签，并启用私密漏洞报告。

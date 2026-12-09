@@ -40,7 +40,7 @@ v1.0.3 defines **109 tools**: 99 application-identity tools (52 read-only and 47
 | Module | Tools | Capabilities |
 | --- | ---: | --- |
 | Connection | 1 | Validate app credentials |
-| Documents | 11 | Read text/blocks, create/append Markdown, native images, targeted block edits |
+| Documents | 11 | Read text/blocks, create/append Markdown, native images, rich-text find/replace and indexed block deletion |
 | Drive | 7 | Root, listing, title search, folders, copy and move |
 | Wiki | 13 | Spaces, nodes, trees, create/edit/move, document migration and task status |
 | Calendar | 7 | List/read/create/update calendars and events |
@@ -59,7 +59,7 @@ v1.0.3 defines **109 tools**: 99 application-identity tools (52 read-only and 47
 
 ## Admin dashboard preview
 
-These screenshots show the actual v1.0.1 Admin frontend rendered locally with synthetic accounts, grants, call counts and dates. They do not depict a live service or real Feishu accounts. The current Admin interface is in Chinese.
+These screenshots show the actual v1.0.3 Admin frontend rendered locally with synthetic accounts, grants, call counts and dates. They do not depict a live service or real Feishu accounts. The current Admin interface is in Chinese.
 
 ### Tool policy and service overview
 
@@ -99,11 +99,11 @@ MCP OAuth and personal OAuth are separate flows. Application identity is not hum
 1. Create a self-built enterprise application in the appropriate platform and obtain App ID / Secret.
 2. Request necessary application scopes, enable bot capability if needed, configure resource access and publish the app.
 3. Prepare a Docker host, your own HTTPS hostname and a copy of this source repository.
-4. Create `.env`, build the image and run via Docker Run or Compose.
+4. Create `.env`, pull the public image (or build from source), and run via Docker Run or Compose.
 5. Configure the HTTPS reverse proxy, check `/healthz` and connect an AI client.
 6. For personal identity, configure user scopes and the OAuth callback, then confirm the binding in Admin.
 
-Start read-only with isolated test resources. Hostnames, image names and identifiers in these instructions are generic examples; no public hosted MCP service is preconfigured.
+Start read-only with isolated test resources. Deployment hostnames and identifiers are generic examples; the GHCR address is the actual public image. No public hosted MCP service is preconfigured.
 
 ## Feishu and Lark configuration
 
@@ -205,10 +205,16 @@ ENABLE_WRITE=false
 ENABLE_USER_OAUTH=false
 USER_OAUTH_SCOPES=
 MCP_PORT=8787
-IMAGE=feishu-mcp:1.0.3
+IMAGE=ghcr.io/tuutoo/feishu-mcp:1.0.3
 ```
 
-Build locally without a public Docker Hub account:
+Recommended: pull the published Linux amd64 image from GHCR without signing in:
+
+```bash
+docker pull ghcr.io/tuutoo/feishu-mcp:1.0.3
+```
+
+Alternatively build locally and set `IMAGE` to `feishu-mcp:1.0.3` (for Docker Run, also replace the final image argument):
 
 ```bash
 docker build -t feishu-mcp:1.0.3 .
@@ -248,7 +254,7 @@ docker run -d \
   --health-interval=30s \
   --health-timeout=5s \
   --health-retries=3 \
-  feishu-mcp:1.0.3
+  ghcr.io/tuutoo/feishu-mcp:1.0.3
 
 docker ps --filter name=feishu-mcp
 curl -fsS http://127.0.0.1:8787/healthz
@@ -258,21 +264,21 @@ For `docker run --env-file`, use single-line `KEY=value` without quotes or `expo
 
 ### Option B: Docker Compose / Stack
 
-The included [compose.yaml](compose.yaml) provides a persistent named volume, read-only root filesystem, security options and health checks. Prepare `.env`, then:
+The included [compose.yaml](compose.yaml) provides a persistent named volume, read-only root filesystem, security options and health checks. With the default public image in `.env`:
 
 ```bash
-# Locally built image
+# Published image
 docker compose config --quiet
-docker compose up -d --pull never
+docker compose pull
+docker compose up -d
 docker compose ps
 curl -fsS http://127.0.0.1:8787/healthz
 ```
 
-If `IMAGE` points to an image already published to your registry:
+For a locally built image, set `IMAGE` to feishu-mcp:1.0.3 and run:
 
 ```bash
-docker compose pull
-docker compose up -d
+docker compose up -d --pull never
 docker compose ps
 ```
 
@@ -476,6 +482,7 @@ Preview with document_id, optional parent_block_id, start_index, end_index and d
 
 ```bash
 npm ci
+npm run docs:check
 npm test
 npm run test:browser
 npm audit --omit=dev
@@ -504,4 +511,4 @@ This project uses the [MIT License](LICENSE). Contributions are welcome; see [CO
 
 ## GitHub Actions and image publication
 
-CI runs on pushes to main, pull requests targeting main and manual runs: Node.js/Edge regression, dependency audit, Docker build and isolated smoke test. Publishing a stable GitHub Release with a tag matching package.json (for example v1.0.3) reruns CI and publishes the tested Linux amd64 image to ghcr.io/<owner>/<repository>:1.0.3. The built-in GITHUB_TOKEN is used; no private Docker Hub credential is required. Only exact version tags are published; no automatic latest overwrite or server deployment. After the first release, verify package visibility and repository linkage in GitHub Packages; public pulls require a public package. Before publication, use the local build instructions above. Maintainers should protect main and release tags and enable private vulnerability reporting.
+CI runs on pushes to main, pull requests targeting main and manual runs: bilingual documentation consistency checks, Node.js/Edge regression, dependency audit, Docker build and isolated smoke test. Publishing a stable GitHub Release with a tag matching package.json (for example v1.0.3) reruns CI and publishes the tested Linux amd64 image to ghcr.io/<owner>/<repository>:1.0.3. The built-in GITHUB_TOKEN is used; no private Docker Hub credential is required. Only exact version tags are published; no automatic latest overwrite or server deployment. After the first release, verify package visibility and repository linkage in GitHub Packages; public pulls require a public package. Before publication, use the local build instructions above. Maintainers should protect main and release tags and enable private vulnerability reporting.

@@ -7,7 +7,8 @@
     "start": "node --env-file=.env src/server.mjs",
     "setup": "node src/setup.mjs",
     "test:browser": "node --test test/browser.test.mjs",
-    "docs:screenshots": "node scripts/capture-admin-demo.mjs"
+    "docs:screenshots": "node scripts/capture-admin-demo.mjs",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "type": "module",
   "dependencies": {
