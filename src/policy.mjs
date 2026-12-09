@@ -2,7 +2,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {writePrivateState} from './private-state.mjs';
 const groups={
  connection:['check_connection'],
- documents:['read_document','get_document_info','list_document_blocks','insert_document_image','replace_document_image','create_document','create_document_markdown','append_document_markdown','replace_document_block_text'],
+ documents:['read_document','get_document_info','list_document_blocks','insert_document_image','replace_document_image','create_document','create_document_markdown','append_document_markdown','replace_document_block_text','find_replace_document_text'],
  drive:['list_files','get_drive_root','search_files','get_drive_task_status','create_folder','copy_file','move_file'],
  wiki:['list_wiki_spaces','get_wiki_space','list_wiki_nodes','get_wiki_node','get_wiki_tree','read_wiki_document','get_wiki_task_status','create_wiki_node','create_wiki_document_markdown','append_wiki_document_markdown','move_wiki_node','rename_wiki_node','archive_document_to_wiki'],
  calendar:['list_calendars','get_calendar','list_calendar_events','get_calendar_event','create_calendar','create_calendar_event','update_calendar_event'],

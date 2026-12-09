@@ -9,13 +9,13 @@ import {createAdminRouter} from '../src/admin.mjs';
 import express from 'express';
 const catalog=[];
 registerTools({registerTool:(name,opts)=>catalog.push({name,readOnly:opts.annotations.readOnlyHint,destructive:opts.annotations.destructiveHint})},{},true);
-test('all 97 tools are classified and policy persists while Docker write ceiling holds',async()=>{
+test('all 98 tools are classified and policy persists while Docker write ceiling holds',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'mcp-policy-'));
  try{
   const statePath=join(dir,'policy.json');
-  assert.equal(catalog.length,97);assert.ok(catalog.every(t=>classify(t.name)!=='other'));
+  assert.equal(catalog.length,98);assert.ok(catalog.every(t=>classify(t.name)!=='other'));
   const p=createPolicy({statePath,catalog,allowWrite:true});
-  assert.equal(p.snapshot().tools.filter(t=>t.enabled).length,97);
+  assert.equal(p.snapshot().tools.filter(t=>t.enabled).length,98);
   p.update({revision:0,disabled:['feishu_check_connection'],modules:{documents:{read:true,write:false}}});
   assert.equal(p.enabled('feishu_check_connection'),false);assert.equal(p.enabled('feishu_create_document'),false);assert.equal(p.enabled('feishu_read_document'),true);
   assert.equal(JSON.parse(await readFile(statePath,'utf8')).revision,1);
@@ -39,7 +39,7 @@ test('live policy filters tool registration and blocks captured handlers after p
   p.update({revision:0,disabled:['feishu_check_connection'],modules:{}});
   assert.equal((await fn({})).isError,true);assert.equal(upstream,1);
   const fresh=new Map();registerTools({registerTool:(name,opts)=>fresh.set(name,opts)},{},true,{policy:p,telemetry});
-  assert.equal(fresh.size,96);assert.ok(!fresh.has('feishu_check_connection'));
+  assert.equal(fresh.size,97);assert.ok(!fresh.has('feishu_check_connection'));
   const snapshot=telemetry.snapshot();assert.equal(snapshot.calls,2);assert.equal(snapshot.errors,1);assert.equal(snapshot.events[0].category,'blocked');assert.ok(!JSON.stringify(snapshot).includes('secret-token'));
  }finally{await rm(dir,{recursive:true,force:true});}
 });
@@ -62,7 +62,7 @@ test('admin router rejects cross-origin, uses secure session cookies and never e
   const login=await post('login',{password});assert.equal(login.status,200);
   const set=login.headers.get('set-cookie');assert.match(set,/HttpOnly/i);assert.match(set,/Secure/i);assert.match(set,/SameSite=Strict/i);assert.match(set,/Path=\/admin/i);
   const cookie=set.split(';')[0];
-  const status=await (await fetch(url+'/admin/api/status',{headers:{cookie}})).json();assert.equal(status.tools.length,97);assert.equal(status.tools.filter(t=>t.enabled).length,52);assert.ok(!JSON.stringify(status).includes(password));assert.ok(!JSON.stringify(status).includes(ownerPassword));
+  const status=await (await fetch(url+'/admin/api/status',{headers:{cookie}})).json();assert.equal(status.tools.length,98);assert.equal(status.tools.filter(t=>t.enabled).length,52);assert.ok(!JSON.stringify(status).includes(password));assert.ok(!JSON.stringify(status).includes(ownerPassword));
   assert.equal((await post('policy',{revision:0,disabled:[],modules:{}},cookie,'https://evil.example')).status,403);
   assert.equal((await post('policy',{revision:0,disabled:['feishu_check_connection'],modules:{}},cookie)).status,200);
   assert.equal((await post('policy',{revision:0,disabled:[],modules:{}},cookie)).status,409);

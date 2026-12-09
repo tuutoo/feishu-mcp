@@ -1,10 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import {blockElements,plainText,protectedReason,replaceWhole,replaceRange,findRanges} from './rich-text.mjs';
+import { randomUUID,createHash } from 'node:crypto';
 import { createImageOperations,MAX_MARKDOWN_IMAGES } from './images.mjs';
 
 const MAX_BLOCKS=1000;
 const MAX_MARKDOWN=100000;
 const supported=new Set([2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,22,31,32,34]);
-const textTypes={2:'text',3:'heading1',4:'heading2',5:'heading3',6:'heading4',7:'heading5',8:'heading6',9:'heading7',10:'heading8',11:'heading9',12:'bullet',13:'ordered',14:'code',15:'quote',17:'todo'};
 const path=id=>'docx/v1/documents/'+id;
 
 export function prepareConverted(data,allowImages=false){
@@ -90,18 +90,74 @@ export function createDocumentOperations(api,images=createImageOperations(api)){
   async function listBlocks({document_id,page_size,page_token,document_revision_id}){
     return api.call(path(document_id)+'/blocks',{query:{page_size,page_token,document_revision_id:document_revision_id??-1}});
   }
-  async function replaceText({document_id,block_id,expected_revision_id,expected_text,new_text}){
+  async function replaceText({document_id,block_id,expected_revision_id,expected_text,new_text,style_policy='reject'}){
     if(block_id===document_id)throw new Error('Page title is not supported by this text replacement tool.');
     const metadata=await info(document_id);
     if(metadata.document.revision_id!==expected_revision_id)throw new Error('Document revision changed. Read latest document and block before editing.');
     const {block}=await api.call(path(document_id)+'/blocks/'+block_id,{query:{document_revision_id:expected_revision_id}});
-    const elements=block?.[textTypes[block?.block_type]]?.elements;
-    // Only a single text run is safe to replace without losing rich-text spans or mentions.
-    if(!Array.isArray(elements)||elements.length!==1||typeof elements[0].text_run?.content!=='string')throw new Error('Only a single text-run block is supported; mixed formatting and mentions are preserved by refusing the edit.');
-    const run=elements[0].text_run;
-    if(run.content!==expected_text)throw new Error('Block text changed; read the latest block before editing.');
-    if(run.text_element_style?.comment_ids?.length)throw new Error('Commented text is not supported by this replacement tool.');
-    return api.call(path(document_id)+'/blocks/'+block_id,{method:'PATCH',query:{document_revision_id:expected_revision_id,client_token:randomUUID()},body:{update_text_elements:{elements:[{text_run:{...run,content:new_text}}]}}});
+    const elements=blockElements(block),reason=protectedReason(block,elements);
+    if(reason)throw Error(reason);
+    const updated=replaceWhole(elements,expected_text,new_text,style_policy);
+    if(expected_text===new_text)return {block,document_revision_id:expected_revision_id,changed:false};
+    if((await info(document_id)).document.revision_id!==expected_revision_id)throw Error('Document revision changed before edit.');
+    return api.call(path(document_id)+'/blocks/'+block_id,{method:'PATCH',query:{document_revision_id:expected_revision_id,client_token:randomUUID()},body:{update_text_elements:{elements:updated}}});
   }
-  return {create,append,info,listBlocks,replaceText,convert,insert};
+  async function findReplace({document_id,find_text,replace_text,replace_all=false,dry_run=true,expected_revision_id,preview_hash,style_policy='reject'}){
+    if(find_text===replace_text)throw Error('Find and replacement text must differ.');
+    if(!find_text?.length||find_text.length>2000||typeof replace_text!=='string'||replace_text.length>10000||!find_text.isWellFormed()||!replace_text.isWellFormed())throw Error('Invalid find or replacement text.');
+    if(!dry_run&&(!Number.isInteger(expected_revision_id)||!preview_hash))throw Error('Run dry_run first, then supply expected_revision_id and preview_hash.');
+    const revision=(await info(document_id)).document.revision_id;
+    if(expected_revision_id!==undefined&&revision!==expected_revision_id)throw Error('Document revision changed. Generate a fresh preview.');
+    const updates=[],blocked=[],seen=new Set(),tokens=new Set();
+    let count=0,scanned=0,pages=0,skipped=0,bytes=0,token,complete=true,stop_reason=null;
+    const deadline=Date.now()+30000;
+    do{
+      if(pages>=20||Date.now()>deadline){complete=false;stop_reason='scan_limit';break;}
+      const data=await listBlocks({document_id,page_size:100,page_token:token,document_revision_id:revision});pages++;
+      if(!Array.isArray(data.items)||typeof data.has_more!=='boolean')throw Error('Invalid block listing response.');
+      for(const block of data.items){
+        if(typeof block?.block_id!=='string'||seen.has(block.block_id))throw Error('Invalid or duplicate block ID in listing.');
+        seen.add(block.block_id);scanned++;
+        const elements=blockElements(block);
+        if(block.block_id===document_id||!Array.isArray(elements)){skipped++;continue;}
+        const original=plainText(elements);
+        const ranges=findRanges(original,find_text,replace_all?101:1);
+        if(!ranges.length||(!replace_all&&count>0))continue;
+        count+=ranges.length;
+        if(count>100||updates.length+blocked.length>=20){complete=false;stop_reason='match_limit';break;}
+        const reason=protectedReason(block,elements);
+        try{
+          if(reason)throw Error(reason);
+          let updated=structuredClone(elements);
+          for(const [start,end] of ranges.toReversed())updated=replaceRange(updated,start,end,replace_text,style_policy);
+          bytes+=Buffer.byteLength(JSON.stringify(updated));
+          if(bytes>500000){complete=false;stop_reason='payload_limit';break;}
+          updates.push({block_id:block.block_id,block_type:block.block_type,elements:updated,matches:ranges.length,excerpt_before:original.slice(Math.max(0,ranges[0][0]-60),ranges[0][1]+60).slice(0,240),excerpt_after:plainText(updated).slice(Math.max(0,ranges[0][0]-60),ranges[0][0]+replace_text.length+60).slice(0,240)});
+        }catch(e){blocked.push({block_id:block.block_id,matches:ranges.length,reason:e.message});}
+      }
+      if(!complete)break;
+      if(!data.has_more)break;
+      token=data.page_token;
+      if(typeof token!=='string'||!token||tokens.has(token))throw Error('Invalid or repeated block pagination token.');
+      tokens.add(token);
+    }while(true);
+    if((await info(document_id)).document.revision_id!==revision)throw Error('Document revision changed during scan. Generate a fresh preview.');
+    const can_apply=complete&&!blocked.length&&updates.length>0;
+    const hash=createHash('sha256').update(JSON.stringify({document_id,revision,find_text,replace_text,replace_all,style_policy,updates,blocked})).digest('hex');
+    const result={document_id,document_revision_id:revision,dry_run,complete,stop_reason,scanned_blocks:scanned,skipped_non_text_blocks:skipped,matched_occurrences:count,matched_blocks:updates.length+blocked.length,can_apply,preview_hash:hash,changes:updates.map(({elements,...x})=>x),blocked};
+    if(dry_run)return result;
+    if(!can_apply||hash!==preview_hash)throw Error('Preview is stale, incomplete, blocked or has no matches. No changes made.');
+    let current=revision;const applied=[];
+    for(const change of updates){
+      try{
+        if((await info(document_id)).document.revision_id!==current)throw Error('Document revision changed before next write.');
+        const r=await api.call(path(document_id)+'/blocks/'+change.block_id,{method:'PATCH',query:{document_revision_id:current,client_token:randomUUID()},body:{update_text_elements:{elements:change.elements}}});
+        if(!Number.isInteger(r?.document_revision_id)||r.document_revision_id!==current+1)throw Error('Write revision could not be confirmed; inspect before retrying.');
+        current=r.document_revision_id;
+        applied.push(change.block_id);
+      }catch(e){return {...result,document_revision_id:current,status:'partial_or_unconfirmed',applied_blocks:applied,unconfirmed_block:change.block_id,error:e.message,note:'Stop and inspect the latest document before retrying. Earlier writes are not rolled back.'};}
+    }
+    return {...result,document_revision_id:current,status:'completed',applied_blocks:applied};
+  }
+  return {create,append,info,listBlocks,replaceText,findReplace,convert,insert};
 }

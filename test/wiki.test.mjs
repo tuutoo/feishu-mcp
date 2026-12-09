@@ -87,7 +87,7 @@ test('Wiki move, rename and archive validate destinations, expose async state, n
 test('Wiki registration gates mutations and labels moves and rename destructive',()=>{
  for(const write of [false,true]){
   const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);
-  assert.equal(tools.size,write?97:52);
+  assert.equal(tools.size,write?98:52);
   assert.ok(tools.has('feishu_get_wiki_tree'));assert.ok(tools.has('feishu_read_wiki_document'));
   for(const key of ['feishu_create_wiki_node','feishu_create_wiki_document_markdown','feishu_append_wiki_document_markdown','feishu_move_wiki_node','feishu_rename_wiki_node','feishu_archive_document_to_wiki'])assert.equal(tools.has(key),write);
   if(write)for(const key of ['feishu_move_wiki_node','feishu_rename_wiki_node','feishu_archive_document_to_wiki'])assert.equal(tools.get(key).annotations.destructiveHint,true);

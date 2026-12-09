@@ -12,6 +12,13 @@ This project uses versioned releases. Dates and private development identifiers 
 - Add GitHub Actions regression testing and versioned GHCR image publication on stable releases.
 - Harden repository ignore rules and include the license in distributed images.
 
+## [1.0.2]
+
+- Preserve unchanged rich-text runs during targeted block edits.
+- Add bounded literal document find/replace with preview hash, revision checks and explicit cross-style inheritance.
+- Protect comments, mentions, equations and distinct hyperlink boundaries; report partial sequential writes without retrying.
+- 108 tool definitions (98 application tools and 10 personal tools).
+
 ## [1.0.1]
 
 - Responsive Admin UI with client cards, collapsed inactive clients, spaced actions and grant-specific personal confirmation.

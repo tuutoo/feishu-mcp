@@ -5,11 +5,11 @@
 [简体中文](README.md) | **English**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.1-blue)
+![Version](https://img.shields.io/badge/version-1.0.2-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933)
 ![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-6366f1)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ed)
-![Tools](https://img.shields.io/badge/tools-107-0d9488)
+![Tools](https://img.shields.io/badge/tools-108-0d9488)
 
 A self-hosted Model Context Protocol (MCP) server connecting Feishu (China) and Lark (international) OpenAPI capabilities to ChatGPT, Gemini and remote MCP clients that support the relevant OAuth flow. Manage documents, knowledge spaces, Drive, Sheets, Base, calendars, tasks, contacts and messaging through an AI assistant.
 
@@ -35,12 +35,12 @@ Designed for a trusted single owner or organization administrator, not a multi-t
 
 ## Features
 
-v1.0.1 defines **107 tools**: 97 application-identity tools (52 read-only and 45 write) and 10 optional personal-identity read-only tools. Actual availability depends on environment flags, admin policy, linked client grants and upstream permissions.
+v1.0.2 defines **108 tools**: 98 application-identity tools (52 read-only and 46 write) and 10 optional personal-identity read-only tools. Actual availability depends on environment flags, admin policy, linked client grants and upstream permissions.
 
 | Module | Tools | Capabilities |
 | --- | ---: | --- |
 | Connection | 1 | Validate app credentials |
-| Documents | 9 | Read text/blocks, create/append Markdown, native images, targeted block edits |
+| Documents | 10 | Read text/blocks, create/append Markdown, native images, targeted block edits |
 | Drive | 7 | Root, listing, title search, folders, copy and move |
 | Wiki | 13 | Spaces, nodes, trees, create/edit/move, document migration and task status |
 | Calendar | 7 | List/read/create/update calendars and events |
@@ -205,21 +205,21 @@ ENABLE_WRITE=false
 ENABLE_USER_OAUTH=false
 USER_OAUTH_SCOPES=
 MCP_PORT=8787
-IMAGE=feishu-mcp:1.0.1
+IMAGE=feishu-mcp:1.0.2
 ```
 
 Build locally without a public Docker Hub account:
 
 ```bash
-docker build -t feishu-mcp:1.0.1 .
+docker build -t feishu-mcp:1.0.2 .
 ```
 
 For a remote host or Stack, optionally publish to a registry you control:
 
 ```bash
-docker tag feishu-mcp:1.0.1 registry.example.com/your-org/feishu-mcp:1.0.1
+docker tag feishu-mcp:1.0.2 registry.example.com/your-org/feishu-mcp:1.0.2
 docker login registry.example.com
-docker push registry.example.com/your-org/feishu-mcp:1.0.1
+docker push registry.example.com/your-org/feishu-mcp:1.0.2
 ```
 
 Set `IMAGE` to your actual pullable image. This example registry is not a published image address. Do not use untrusted images or put credentials in a Dockerfile.
@@ -248,7 +248,7 @@ docker run -d \
   --health-interval=30s \
   --health-timeout=5s \
   --health-retries=3 \
-  feishu-mcp:1.0.1
+  feishu-mcp:1.0.2
 
 docker ps --filter name=feishu-mcp
 curl -fsS http://127.0.0.1:8787/healthz
@@ -431,6 +431,16 @@ Try these tasks in a connected AI client (writes require `ENABLE_WRITE=true` and
 - Upstream JSON limit 16 MiB, MCP JSON result limit 500000 characters, authenticated request limit 3 MiB. Reduce page/range size if needed. Writes are not automatically retried; inspect resources after timeouts or partial failures.
 - Mock tests do not replace your own live resource, scope, natural-expiry token refresh and client compatibility checks. Not every API/client combination has been exercised in production.
 
+### Rich-text find and replace (v1.0.2)
+
+Enable ENABLE_WRITE and grant application Docx edit access. The existing feishu_replace_document_block_text tool still accepts full expected_text/new_text and the document revision, preserving unchanged rich-text styles. Spans across distinct styles are rejected by default; explicitly use style_policy=first to inherit the first run. Different hyperlink boundaries and blocks containing mentions, equations or comments are protected. Prefer feishu_find_replace_document_text for case-sensitive literal matching.
+
+1. Supply document_id, find_text, replace_text, replace_all=true and dry_run=true (preview default); inspect complete, can_apply, changes and blocked.
+2. After approval, submit identical parameters with dry_run=false, expected_revision_id (the preview document_revision_id) and preview_hash.
+3. Inspect status=completed and applied_blocks. For partial_or_unconfirmed, stop and read the latest document; earlier writes are not rolled back. Never blindly retry.
+
+Search covers supported body text blocks including text children of tables, not across blocks or the page title. Default selects the first match in API order. Limits: 20 matching blocks, 100 matches, 20 scan pages and 500 KB update data. Incomplete scans or protected matches prevent application. Removing all text from a block is not supported. Preview is also write-gated by policy. Revision checks and upstream collaborative editing do not guarantee multi-block transactional atomicity.
+
 ## Operations and security
 
 - Only trusted administrators should know the independent passwords. Use least privilege; `ENABLE_WRITE=false` is the default safety ceiling. The operator manages TLS, proxy and egress networking.
@@ -488,4 +498,4 @@ This project uses the [MIT License](LICENSE). Contributions are welcome; see [CO
 
 ## GitHub Actions and image publication
 
-CI runs on pushes to main, pull requests targeting main and manual runs: Node.js/Edge regression, dependency audit, Docker build and isolated smoke test. Publishing a stable GitHub Release with a tag matching package.json (for example v1.0.1) reruns CI and publishes the tested Linux amd64 image to ghcr.io/<owner>/<repository>:1.0.1. The built-in GITHUB_TOKEN is used; no private Docker Hub credential is required. Only exact version tags are published; no automatic latest overwrite or server deployment. After the first release, verify package visibility and repository linkage in GitHub Packages; public pulls require a public package. Before publication, use the local build instructions above. Maintainers should protect main and release tags and enable private vulnerability reporting.
+CI runs on pushes to main, pull requests targeting main and manual runs: Node.js/Edge regression, dependency audit, Docker build and isolated smoke test. Publishing a stable GitHub Release with a tag matching package.json (for example v1.0.2) reruns CI and publishes the tested Linux amd64 image to ghcr.io/<owner>/<repository>:1.0.2. The built-in GITHUB_TOKEN is used; no private Docker Hub credential is required. Only exact version tags are published; no automatic latest overwrite or server deployment. After the first release, verify package visibility and repository linkage in GitHub Packages; public pulls require a public package. Before publication, use the local build instructions above. Maintainers should protect main and release tags and enable private vulnerability reporting.

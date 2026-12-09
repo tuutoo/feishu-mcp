@@ -5,11 +5,11 @@
 **简体中文** | [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.1-blue)
+![Version](https://img.shields.io/badge/version-1.0.2-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933)
 ![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-6366f1)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ed)
-![Tools](https://img.shields.io/badge/tools-107-0d9488)
+![Tools](https://img.shields.io/badge/tools-108-0d9488)
 
 面向 AI 助手的自托管飞书 / Lark MCP 服务。通过标准 Model Context Protocol（MCP），将云文档、知识库、云盘、电子表格、多维表格、日历、待办、通讯录与消息等能力连接到 ChatGPT、Gemini 及支持相应 OAuth 流程的远程 MCP 客户端。
 
@@ -35,12 +35,12 @@
 
 ## 功能概览
 
-v1.0.1 定义 **107 个工具**：97 个应用身份工具（52 只读、45 写入）及 10 个可选个人身份只读工具。实际可用工具由环境变量、后台策略、客户端授权和上游权限共同决定。
+v1.0.2 定义 **108 个工具**：98 个应用身份工具（52 只读、46 写入）及 10 个可选个人身份只读工具。实际可用工具由环境变量、后台策略、客户端授权和上游权限共同决定。
 
 | 模块 | 数量 | 主要能力 |
 | --- | ---: | --- |
 | 连接检查 | 1 | 验证应用凭据 |
-| 云文档 | 9 | 读取正文与块、创建/追加 Markdown、原生图片、指定块修改 |
+| 云文档 | 10 | 读取正文与块、创建/追加 Markdown、原生图片、指定块修改 |
 | 云盘 | 7 | 根目录、列表、标题搜索、文件夹、复制和移动 |
 | 知识库 Wiki | 13 | 空间、节点、目录树、创建/编辑/移动节点、文档归档及任务状态 |
 | 日历 | 7 | 日历、日程查询及创建、更新 |
@@ -205,21 +205,21 @@ ENABLE_WRITE=false
 ENABLE_USER_OAUTH=false
 USER_OAUTH_SCOPES=
 MCP_PORT=8787
-IMAGE=feishu-mcp:1.0.1
+IMAGE=feishu-mcp:1.0.2
 ```
 
 直接从源码构建本地镜像，无需公共 Docker Hub 账号：
 
 ```bash
-docker build -t feishu-mcp:1.0.1 .
+docker build -t feishu-mcp:1.0.2 .
 ```
 
 如需在远程主机或 Stack 中拉取，可自行发布到受控镜像仓库：
 
 ```bash
-docker tag feishu-mcp:1.0.1 registry.example.com/your-org/feishu-mcp:1.0.1
+docker tag feishu-mcp:1.0.2 registry.example.com/your-org/feishu-mcp:1.0.2
 docker login registry.example.com
-docker push registry.example.com/your-org/feishu-mcp:1.0.1
+docker push registry.example.com/your-org/feishu-mcp:1.0.2
 ```
 
 修改 `IMAGE` 指向实际可拉取的镜像。示例仓库不是已发布镜像；不要使用未知第三方镜像或把凭据写进 Dockerfile。
@@ -248,7 +248,7 @@ docker run -d \
   --health-interval=30s \
   --health-timeout=5s \
   --health-retries=3 \
-  feishu-mcp:1.0.1
+  feishu-mcp:1.0.2
 
 docker ps --filter name=feishu-mcp
 curl -fsS http://127.0.0.1:8787/healthz
@@ -431,6 +431,16 @@ USER_OAUTH_SCOPES=contact:user.base:readonly docx:document:readonly drive:drive:
 - 上游 JSON 16 MiB、MCP JSON 结果 500000 字符、认证请求体 3 MiB 上限。过大请缩小页/范围。写入不自动重试；超时或部分失败先检查资源现状。
 - 模拟测试不替代实际资源、权限、令牌自然到期刷新及客户端兼容性验收。并非所有 API 和客户端组合均经过真实生产测试。
 
+### 保留富文本的查找替换（v1.0.2）
+
+使用应用身份的 Docx 编辑权限，开启 ENABLE_WRITE。旧工具 feishu_replace_document_block_text 仍接受完整 expected_text/new_text 及文档版本，自动保留未修改部分的样式。对于跨不同样式的匹配，默认拒绝；显式 style_policy=first 才继承首段样式。不同链接边界、包含 @、公式、评论的块不修改。推荐使用新的 feishu_find_replace_document_text 进行精确、区分大小写的字面查找。
+
+1. 传 document_id、find_text、replace_text、replace_all=true、dry_run=true（默认预览）；检查 complete、can_apply、changes 和 blocked。
+2. 确认后以同样参数传 dry_run=false、expected_revision_id（预览的 document_revision_id）与 preview_hash。
+3. 核对 status=completed 和 applied_blocks。若 partial_or_unconfirmed，停止并读取最新文档；此前成功的写入不会回滚，不要盲目重试。
+
+查找仅限受支持的正文文本块（包含表格中的文本子块），不跨块、不修改页标题。默认仅首个匹配（API 返回顺序）。每次最多 20 个匹配块、100 处匹配、20 页扫描和 500 KB 更新数据；扫描未完成或匹配块受保护时不执行。不能删除整个块的全部文字。预览工具也受写入开关与策略控制。版本检查与上游协同编辑机制不能保证多块事务原子性。
+
 ## 维护与安全
 
 - 仅受信任管理员掌握独立密码，遵循最小权限。`ENABLE_WRITE=false` 是默认安全上限；部署者负责 TLS、代理及出站网络。
@@ -488,4 +498,4 @@ compose.yaml
 
 ## GitHub Actions 与镜像发布
 
-CI 在 main 分支推送、针对 main 的 PR 及手动运行时执行 Node.js/Edge 测试、依赖审计、Docker 构建和隔离冒烟测试。创建并发布正式 GitHub Release（标签须与 package.json 一致，例如 v1.0.1）后，发布流程重新执行 CI，并将已测试的 Linux amd64 镜像推送至 ghcr.io/<owner>/<repository>:1.0.1。使用内置 GITHUB_TOKEN，不需要私人 Docker Hub 密钥。仅发布精确版本标签，不自动覆盖 latest，不自动部署服务器。首次发布后在 GitHub Packages 中确认镜像可见性和仓库关联；公开拉取需要将包设为公开。尚未发布时按上述本地构建步骤部署。维护者应保护 main 和发布标签，并启用私密漏洞报告。
+CI 在 main 分支推送、针对 main 的 PR 及手动运行时执行 Node.js/Edge 测试、依赖审计、Docker 构建和隔离冒烟测试。创建并发布正式 GitHub Release（标签须与 package.json 一致，例如 v1.0.2）后，发布流程重新执行 CI，并将已测试的 Linux amd64 镜像推送至 ghcr.io/<owner>/<repository>:1.0.2。使用内置 GITHUB_TOKEN，不需要私人 Docker Hub 密钥。仅发布精确版本标签，不自动覆盖 latest，不自动部署服务器。首次发布后在 GitHub Packages 中确认镜像可见性和仓库关联；公开拉取需要将包设为公开。尚未发布时按上述本地构建步骤部署。维护者应保护 main 和发布标签，并启用私密漏洞报告。

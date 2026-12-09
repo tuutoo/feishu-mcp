@@ -70,7 +70,7 @@ test('writes serialize per workbook and failure does not poison queue',async()=>
 test('Sheets tools respect write gate and mark overwrite destructive',()=>{
  for(const write of [false,true]){
   const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);
-  assert.equal(tools.size,write?97:52);
+  assert.equal(tools.size,write?98:52);
   assert.ok(tools.has('feishu_batch_read_sheet_ranges'));
   for(const n of ['feishu_create_spreadsheet','feishu_create_worksheet','feishu_copy_worksheet','feishu_rename_worksheet','feishu_write_sheet_range','feishu_batch_write_sheet_ranges','feishu_append_sheet_rows'])assert.equal(tools.has(n),write);
   if(write)assert.equal(tools.get('feishu_write_sheet_range').annotations.destructiveHint,true);

@@ -64,7 +64,7 @@ test('history search reports incomplete scan budgets and pagination cycles',asyn
 test('communication tools are registered and writes gated',()=>{
  for(const write of [false,true]){
   const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);
-  assert.equal(tools.size,write?97:52);
+  assert.equal(tools.size,write?98:52);
   assert.ok(tools.has('feishu_search_chat_messages'));
   for(const n of ['feishu_create_chat','feishu_send_rich_message','feishu_reply_message','feishu_reply_rich_message'])assert.equal(tools.has(n),write);
  }

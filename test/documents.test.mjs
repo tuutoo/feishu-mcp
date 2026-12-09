@@ -53,7 +53,7 @@ test('creation preflights conversion; native append preserves existing content; 
   const partial=createDocumentOperations({call:async(path)=>{if(path===convertPath)return fixture();if(path==='docx/v1/documents')return {document:{document_id:'partial',revision_id:1}};throw Error('network timeout');}});
   await assert.rejects(partial.create({title:'x',markdown:'body'}),/Document partial was created/);
 });
-test('targeted replacement checks revision and text, preserves style and refuses mixed text',async()=>{
+test('targeted replacement checks revision and text, preserves style and supports mixed text',async()=>{
   let revision=7,elements=[{text_run:{content:'old',text_element_style:{bold:true}}}],patches=[];
   const docs=createDocumentOperations({call:async(path,opts)=>{if(path==='docx/v1/documents/doc')return {document:{revision_id:revision}};
     if(opts?.method==='PATCH'){patches.push(opts);return {document_revision_id:8};}
@@ -65,13 +65,13 @@ test('targeted replacement checks revision and text, preserves style and refuses
   assert.deepEqual(patches[0].body.update_text_elements.elements,[{text_run:{content:'new',text_element_style:{bold:true}}}]);
   await assert.rejects(docs.replaceText({...args,expected_text:'wrong'}),/text changed/);
   revision=8;await assert.rejects(docs.replaceText(args),/revision changed/);revision=7;
-  elements=[...elements,{text_run:{content:'more'}}];await assert.rejects(docs.replaceText(args),/single text-run/);
-  assert.equal(patches.length,1);
+  elements=[...elements,{text_run:{content:'more'}}];await docs.replaceText({...args,expected_text:'oldmore',new_text:'newmore'});
+  assert.equal(patches.length,2);assert.deepEqual(patches[1].body.update_text_elements.elements,[{text_run:{content:'new',text_element_style:{bold:true}}},{text_run:{content:'more'}}]);
 });
 test('tool registration gates writes and labels targeted editing destructive',()=>{
   for(const write of [false,true]){
     const tools=new Map();registerTools({registerTool:(name,options,handler)=>tools.set(name,{options,handler})},{},write);
-    assert.equal(tools.size,write?97:52);
+    assert.equal(tools.size,write?98:52);
     assert.ok(tools.has('feishu_list_document_blocks'));
     assert.equal(tools.has('feishu_create_document_markdown'),write);
     if(write)assert.equal(tools.get('feishu_replace_document_block_text').options.annotations.destructiveHint,true);

@@ -22,7 +22,7 @@ const apiOrigin=resolveApiOrigin(process.env.FEISHU_API_BASE_URL);
 const api=createFeishu(process.env.APP_ID,process.env.APP_SECRET,fetch,apiOrigin);
 for(const key of ['ENABLE_WRITE','ENABLE_USER_OAUTH'])if(process.env[key]!==undefined&&!['true','false'].includes(process.env[key]))throw Error(key+' must be true or false');
 const port=Number(process.env.PORT||8787);if(!Number.isInteger(port)||port<1||port>65535)throw Error('PORT must be 1-65535');
-const version='1.0.1',allowWrite=process.env.ENABLE_WRITE==='true';
+const version='1.0.2',allowWrite=process.env.ENABLE_WRITE==='true';
 const catalog=[];registerTools({registerTool:(name,opts)=>catalog.push({name,readOnly:opts.annotations.readOnlyHint,destructive:opts.annotations.destructiveHint})},api,true);
 const oauth=process.env.ENABLE_USER_OAUTH==='true'?createUserOAuth({base,apiOrigin,appId:process.env.APP_ID,appSecret:process.env.APP_SECRET,adminPassword:process.env.ADMIN_PASSWORD,scopes:process.env.USER_OAUTH_SCOPES,statePath:join(dirname(process.env.STATE_PATH||'data/oauth.json'),'user-oauth.enc.json'),clients}):null;
  catalog.push(...userCatalog(!!oauth));

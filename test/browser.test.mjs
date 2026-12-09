@@ -68,7 +68,7 @@ test('Edge admin UI login, search, save policy, and logout', {timeout:60000}, as
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/admin/');await page.locator('#password').fill(adminPassword);await page.locator('#login-form button').click();
   await page.locator('#dashboard').waitFor({state:'visible'});
-  assert.equal(await page.locator('#tools tr').count(),107);
+  assert.equal(await page.locator('#tools tr').count(),108);
   await page.locator('#search').fill('feishu_check_connection');assert.equal(await page.locator('#tools tr').count(),1);
   await page.locator('#tools input').uncheck();await page.locator('#save').click();await page.getByText('策略已保存，即时生效').waitFor();
   assert.match(await page.locator('#tools tr').innerText(),/停用/);
