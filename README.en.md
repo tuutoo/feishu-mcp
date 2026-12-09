@@ -2,6 +2,7 @@
 
 [简体中文](README.md) | **English**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Version](https://img.shields.io/badge/version-1.0.1-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933)
 ![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-6366f1)
@@ -460,4 +461,10 @@ compose.yaml
 .env.example
 ```
 
-Once publicly released, improvements are welcome via issues and pull requests. Include the version, platform, reproduction steps and redacted errors. The maintainer must choose an open-source license before public release; without a license, this repository should not be treated as granting open-source rights.
+## License and contributing
+
+This project uses the [MIT License](LICENSE). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md). Report vulnerabilities privately. Third-party dependencies retain their own licenses.
+
+## GitHub Actions and image publication
+
+CI runs on pushes to main, pull requests targeting main and manual runs: Node.js/Edge regression, dependency audit, Docker build and isolated smoke test. Publishing a stable GitHub Release with a tag matching package.json (for example v1.0.1) reruns CI and publishes the tested Linux amd64 image to ghcr.io/<owner>/<repository>:1.0.1. The built-in GITHUB_TOKEN is used; no private Docker Hub credential is required. Only exact version tags are published; no automatic latest overwrite or server deployment. After the first release, verify package visibility and repository linkage in GitHub Packages; public pulls require a public package. Before publication, use the local build instructions above. Maintainers should protect main and release tags and enable private vulnerability reporting.

@@ -2,6 +2,7 @@
 
 **简体中文** | [English](README.en.md)
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Version](https://img.shields.io/badge/version-1.0.1-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933)
 ![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-6366f1)
@@ -460,4 +461,10 @@ compose.yaml
 .env.example
 ```
 
-正式公开发布后，欢迎通过 Issue/PR 提交改进，附版本、平台、复现步骤与脱敏错误。维护者需在正式发布前确定开源许可证；未提供许可证时，本仓库不应被视为已授予开源许可。
+## 开源与贡献
+
+本项目采用 [MIT License](LICENSE)。欢迎通过 Issue/PR 贡献，请阅读 [贡献指南](CONTRIBUTING.md)、[安全策略](SECURITY.md) 和 [更新日志](CHANGELOG.md)。安全漏洞请私下报告。第三方依赖遵循各自许可证。
+
+## GitHub Actions 与镜像发布
+
+CI 在 main 分支推送、针对 main 的 PR 及手动运行时执行 Node.js/Edge 测试、依赖审计、Docker 构建和隔离冒烟测试。创建并发布正式 GitHub Release（标签须与 package.json 一致，例如 v1.0.1）后，发布流程重新执行 CI，并将已测试的 Linux amd64 镜像推送至 ghcr.io/<owner>/<repository>:1.0.1。使用内置 GITHUB_TOKEN，不需要私人 Docker Hub 密钥。仅发布精确版本标签，不自动覆盖 latest，不自动部署服务器。首次发布后在 GitHub Packages 中确认镜像可见性和仓库关联；公开拉取需要将包设为公开。尚未发布时按上述本地构建步骤部署。维护者应保护 main 和发布标签，并启用私密漏洞报告。

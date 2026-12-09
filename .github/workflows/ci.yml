@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Node.js and Edge regression
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Ensure Microsoft Edge is available
+        shell: pwsh
+        run: |
+          $paths = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")
+          if (-not ($paths | Where-Object { Test-Path $_ })) {
+            npx playwright-core install msedge
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  docker:
+    name: Docker build and isolated smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: docker build -t feishu-mcp:ci .
+      - run: bash scripts/docker-smoke.sh feishu-mcp:ci
+      - name: Validate Compose with synthetic configuration
+        env:
+          APP_ID: example-app
+          APP_SECRET: example-secret
+          PUBLIC_BASE_URL: https://mcp.example.com
+          MCP_OWNER_PASSWORD: synthetic-owner-password-for-ci-only
+          ADMIN_PASSWORD: synthetic-admin-password-for-ci-only
+          ENABLE_USER_OAUTH: 'true'
+          USER_OAUTH_SCOPES: contact:user.base:readonly docx:document:readonly drive:drive:readonly
+          IMAGE: feishu-mcp:ci
+        run: docker compose config --quiet

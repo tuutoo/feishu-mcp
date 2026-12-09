@@ -17,5 +17,6 @@
   "private": true,
   "devDependencies": {
     "playwright-core": "1.65.2"
-  }
+  },
+  "license": "MIT"
 }
