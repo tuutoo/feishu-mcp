@@ -71,7 +71,7 @@ test('targeted replacement checks revision and text, preserves style and support
 test('tool registration gates writes and labels targeted editing destructive',()=>{
   for(const write of [false,true]){
     const tools=new Map();registerTools({registerTool:(name,options,handler)=>tools.set(name,{options,handler})},{},write);
-    assert.equal(tools.size,write?98:52);
+    assert.equal(tools.size,write?99:52);
     assert.ok(tools.has('feishu_list_document_blocks'));
     assert.equal(tools.has('feishu_create_document_markdown'),write);
     if(write)assert.equal(tools.get('feishu_replace_document_block_text').options.annotations.destructiveHint,true);

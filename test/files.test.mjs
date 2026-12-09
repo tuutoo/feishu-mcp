@@ -75,7 +75,7 @@ test('binary download rejects ignored ranges, oversized streams and API errors',
 test('file tools respect write gate and preserve all existing tools',()=>{
  for(const write of [false,true]){
   const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);
-  assert.equal(tools.size,write?98:52);
+  assert.equal(tools.size,write?99:52);
   assert.ok(tools.has('feishu_download_file'));assert.ok(tools.has('feishu_get_export_status'));
   for(const n of ['feishu_upload_file','feishu_import_file','feishu_create_import_task','feishu_create_export_task'])assert.equal(tools.has(n),write);
  }

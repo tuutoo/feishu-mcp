@@ -12,6 +12,11 @@ This project uses versioned releases. Dates and private development identifiers 
 - Add GitHub Actions regression testing and versioned GHCR image publication on stable releases.
 - Harden repository ignore rules and include the license in distributed images.
 
+## [1.0.3]
+
+- Add indexed child-block deletion with subtree preview, revision and preview hash confirmation, bounded range and read-back verification.
+- Mark deletion as destructive and write-gated. 109 tools (99 application and 10 personal).
+
 ## [1.0.2]
 
 - Preserve unchanged rich-text runs during targeted block edits.

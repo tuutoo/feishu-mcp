@@ -5,11 +5,11 @@
 **简体中文** | [English](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.2-blue)
+![Version](https://img.shields.io/badge/version-1.0.3-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933)
 ![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-6366f1)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ed)
-![Tools](https://img.shields.io/badge/tools-108-0d9488)
+![Tools](https://img.shields.io/badge/tools-109-0d9488)
 
 面向 AI 助手的自托管飞书 / Lark MCP 服务。通过标准 Model Context Protocol（MCP），将云文档、知识库、云盘、电子表格、多维表格、日历、待办、通讯录与消息等能力连接到 ChatGPT、Gemini 及支持相应 OAuth 流程的远程 MCP 客户端。
 
@@ -35,12 +35,12 @@
 
 ## 功能概览
 
-v1.0.2 定义 **108 个工具**：98 个应用身份工具（52 只读、46 写入）及 10 个可选个人身份只读工具。实际可用工具由环境变量、后台策略、客户端授权和上游权限共同决定。
+v1.0.3 定义 **109 个工具**：99 个应用身份工具（52 只读、47 写入）及 10 个可选个人身份只读工具。实际可用工具由环境变量、后台策略、客户端授权和上游权限共同决定。
 
 | 模块 | 数量 | 主要能力 |
 | --- | ---: | --- |
 | 连接检查 | 1 | 验证应用凭据 |
-| 云文档 | 10 | 读取正文与块、创建/追加 Markdown、原生图片、指定块修改 |
+| 云文档 | 11 | 读取正文与块、创建/追加 Markdown、原生图片、指定块修改 |
 | 云盘 | 7 | 根目录、列表、标题搜索、文件夹、复制和移动 |
 | 知识库 Wiki | 13 | 空间、节点、目录树、创建/编辑/移动节点、文档归档及任务状态 |
 | 日历 | 7 | 日历、日程查询及创建、更新 |
@@ -55,7 +55,7 @@ v1.0.2 定义 **108 个工具**：98 个应用身份工具（52 只读、46 写�
 - 远程 Streamable HTTP；官方 MCP SDK，OAuth 动态客户端注册、授权码 + PKCE、刷新与撤销。
 - 独立 Admin 页面：按模块/单工具控制读写、管理客户端与个人授权、连接检查、有限调用日志。
 - 通过 OpenAPI 生成原生 Markdown 标题、列表、表格、图片与格式化内容，不依赖浏览器自动化。
-- 不提供删除资源、任意 URL 请求、通用本地文件读取或个人身份写入工具。
+- 不提供删除整个文件、文档或其他资源的接口；正文块删除须经预览确认。不提供任意 URL 请求、通用本地文件读取或个人身份写入工具。
 
 ## 管理后台演示
 
@@ -205,21 +205,21 @@ ENABLE_WRITE=false
 ENABLE_USER_OAUTH=false
 USER_OAUTH_SCOPES=
 MCP_PORT=8787
-IMAGE=feishu-mcp:1.0.2
+IMAGE=feishu-mcp:1.0.3
 ```
 
 直接从源码构建本地镜像，无需公共 Docker Hub 账号：
 
 ```bash
-docker build -t feishu-mcp:1.0.2 .
+docker build -t feishu-mcp:1.0.3 .
 ```
 
 如需在远程主机或 Stack 中拉取，可自行发布到受控镜像仓库：
 
 ```bash
-docker tag feishu-mcp:1.0.2 registry.example.com/your-org/feishu-mcp:1.0.2
+docker tag feishu-mcp:1.0.3 registry.example.com/your-org/feishu-mcp:1.0.3
 docker login registry.example.com
-docker push registry.example.com/your-org/feishu-mcp:1.0.2
+docker push registry.example.com/your-org/feishu-mcp:1.0.3
 ```
 
 修改 `IMAGE` 指向实际可拉取的镜像。示例仓库不是已发布镜像；不要使用未知第三方镜像或把凭据写进 Dockerfile。
@@ -248,7 +248,7 @@ docker run -d \
   --health-interval=30s \
   --health-timeout=5s \
   --health-retries=3 \
-  feishu-mcp:1.0.2
+  feishu-mcp:1.0.3
 
 docker ps --filter name=feishu-mcp
 curl -fsS http://127.0.0.1:8787/healthz
@@ -441,6 +441,12 @@ USER_OAUTH_SCOPES=contact:user.base:readonly docx:document:readonly drive:drive:
 
 查找仅限受支持的正文文本块（包含表格中的文本子块），不跨块、不修改页标题。默认仅首个匹配（API 返回顺序）。每次最多 20 个匹配块、100 处匹配、20 页扫描和 500 KB 更新数据；扫描未完成或匹配块受保护时不执行。不能删除整个块的全部文字。预览工具也受写入开关与策略控制。版本检查与上游协同编辑机制不能保证多块事务原子性。
 
+### 按索引删除文档块（v1.0.3）
+
+使用 `feishu_delete_document_blocks` 删除同一父块下连续子块，索引从 0 开始、左闭右开，例如 start_index=1、end_index=3 删除第 2、3 个子块。parent_block_id 省略时为文档根块；索引不是 list_document_blocks 的全局扁平索引，而是父块 children 数组中的位置。
+
+先传 document_id、可选 parent_block_id、start_index、end_index、dry_run=true（默认），检查 targets、selected_block_ids、direct_count、subtree_count。选中块的所有子孙块也会删除。确认后以相同范围传 dry_run=false、expected_revision_id（预览的 document_revision_id）和 preview_hash。仅允许应用身份且开启写入，受后台策略控制。单次最多 50 个直接子块、200 个含子孙的块、20 页扫描，不允许直接删除表格或网格的结构子项；可删除整个表格块。返回 status=completed 表示已重新读取文档验证，unconfirmed 时请重新读取并检查，不要盲目重试。不会删除整个文档文件；不提供自动回滚或原子删除后插入。
+
 ## 维护与安全
 
 - 仅受信任管理员掌握独立密码，遵循最小权限。`ENABLE_WRITE=false` 是默认安全上限；部署者负责 TLS、代理及出站网络。
@@ -498,4 +504,4 @@ compose.yaml
 
 ## GitHub Actions 与镜像发布
 
-CI 在 main 分支推送、针对 main 的 PR 及手动运行时执行 Node.js/Edge 测试、依赖审计、Docker 构建和隔离冒烟测试。创建并发布正式 GitHub Release（标签须与 package.json 一致，例如 v1.0.2）后，发布流程重新执行 CI，并将已测试的 Linux amd64 镜像推送至 ghcr.io/<owner>/<repository>:1.0.2。使用内置 GITHUB_TOKEN，不需要私人 Docker Hub 密钥。仅发布精确版本标签，不自动覆盖 latest，不自动部署服务器。首次发布后在 GitHub Packages 中确认镜像可见性和仓库关联；公开拉取需要将包设为公开。尚未发布时按上述本地构建步骤部署。维护者应保护 main 和发布标签，并启用私密漏洞报告。
+CI 在 main 分支推送、针对 main 的 PR 及手动运行时执行 Node.js/Edge 测试、依赖审计、Docker 构建和隔离冒烟测试。创建并发布正式 GitHub Release（标签须与 package.json 一致，例如 v1.0.3）后，发布流程重新执行 CI，并将已测试的 Linux amd64 镜像推送至 ghcr.io/<owner>/<repository>:1.0.3。使用内置 GITHUB_TOKEN，不需要私人 Docker Hub 密钥。仅发布精确版本标签，不自动覆盖 latest，不自动部署服务器。首次发布后在 GitHub Packages 中确认镜像可见性和仓库关联；公开拉取需要将包设为公开。尚未发布时按上述本地构建步骤部署。维护者应保护 main 和发布标签，并启用私密漏洞报告。

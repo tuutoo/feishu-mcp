@@ -84,10 +84,10 @@ test('Complete and reopen are explicit, no duplicate completion or recurring sid
 test('Schedule tool registration is write-gated and destructive changes labeled',()=>{
  for(const write of [false,true]){
   const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);
-  assert.equal(tools.size,write?98:52);
+  assert.equal(tools.size,write?99:52);
   for(const key of ['feishu_list_calendars','feishu_get_task','feishu_list_tasklist_tasks'])assert.ok(tools.has(key));
   for(const key of ['feishu_create_calendar','feishu_create_calendar_event','feishu_update_calendar_event','feishu_create_task','feishu_create_tasklist','feishu_update_task','feishu_set_task_completed'])assert.equal(tools.has(key),write);
   if(write)for(const key of ['feishu_update_calendar_event','feishu_update_task','feishu_set_task_completed'])assert.equal(tools.get(key).annotations.destructiveHint,true);
-  assert.ok(![...tools.keys()].some(k=>k.includes('delete')));
+  assert.ok(![...tools.keys()].some(k=>k.includes('delete')&&k!=='feishu_delete_document_blocks'));
  }
 });

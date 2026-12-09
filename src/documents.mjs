@@ -1,3 +1,4 @@
+import {createBlockDeletion} from './block-deletion.mjs';
 import {blockElements,plainText,protectedReason,replaceWhole,replaceRange,findRanges} from './rich-text.mjs';
 import { randomUUID,createHash } from 'node:crypto';
 import { createImageOperations,MAX_MARKDOWN_IMAGES } from './images.mjs';
@@ -159,5 +160,6 @@ export function createDocumentOperations(api,images=createImageOperations(api)){
     }
     return {...result,document_revision_id:current,status:'completed',applied_blocks:applied};
   }
-  return {create,append,info,listBlocks,replaceText,findReplace,convert,insert};
+  const deleteBlocks=createBlockDeletion(api,{info,listBlocks});
+  return {create,append,info,listBlocks,replaceText,findReplace,deleteBlocks,convert,insert};
 }

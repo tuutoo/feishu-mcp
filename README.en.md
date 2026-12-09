@@ -5,11 +5,11 @@
 [简体中文](README.md) | **English**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.2-blue)
+![Version](https://img.shields.io/badge/version-1.0.3-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933)
 ![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-6366f1)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ed)
-![Tools](https://img.shields.io/badge/tools-108-0d9488)
+![Tools](https://img.shields.io/badge/tools-109-0d9488)
 
 A self-hosted Model Context Protocol (MCP) server connecting Feishu (China) and Lark (international) OpenAPI capabilities to ChatGPT, Gemini and remote MCP clients that support the relevant OAuth flow. Manage documents, knowledge spaces, Drive, Sheets, Base, calendars, tasks, contacts and messaging through an AI assistant.
 
@@ -35,12 +35,12 @@ Designed for a trusted single owner or organization administrator, not a multi-t
 
 ## Features
 
-v1.0.2 defines **108 tools**: 98 application-identity tools (52 read-only and 46 write) and 10 optional personal-identity read-only tools. Actual availability depends on environment flags, admin policy, linked client grants and upstream permissions.
+v1.0.3 defines **109 tools**: 99 application-identity tools (52 read-only and 47 write) and 10 optional personal-identity read-only tools. Actual availability depends on environment flags, admin policy, linked client grants and upstream permissions.
 
 | Module | Tools | Capabilities |
 | --- | ---: | --- |
 | Connection | 1 | Validate app credentials |
-| Documents | 10 | Read text/blocks, create/append Markdown, native images, targeted block edits |
+| Documents | 11 | Read text/blocks, create/append Markdown, native images, targeted block edits |
 | Drive | 7 | Root, listing, title search, folders, copy and move |
 | Wiki | 13 | Spaces, nodes, trees, create/edit/move, document migration and task status |
 | Calendar | 7 | List/read/create/update calendars and events |
@@ -55,7 +55,7 @@ v1.0.2 defines **108 tools**: 98 application-identity tools (52 read-only and 46
 - Remote Streamable HTTP, official MCP SDK, OAuth dynamic client registration, authorization code + PKCE, refresh and revocation.
 - Independent Admin UI: module/tool policies, client and personal authorization management, connection checks and bounded telemetry.
 - Native Markdown headings, lists, tables, images and formatting through OpenAPI rather than browser automation.
-- No resource deletion, arbitrary URL requests, generic local file reads or personal-identity write tools.
+- No whole-file/document or other resource deletion. Body-block deletion requires preview confirmation. No arbitrary URL requests, generic local file reads or personal-identity write tools.
 
 ## Admin dashboard preview
 
@@ -205,21 +205,21 @@ ENABLE_WRITE=false
 ENABLE_USER_OAUTH=false
 USER_OAUTH_SCOPES=
 MCP_PORT=8787
-IMAGE=feishu-mcp:1.0.2
+IMAGE=feishu-mcp:1.0.3
 ```
 
 Build locally without a public Docker Hub account:
 
 ```bash
-docker build -t feishu-mcp:1.0.2 .
+docker build -t feishu-mcp:1.0.3 .
 ```
 
 For a remote host or Stack, optionally publish to a registry you control:
 
 ```bash
-docker tag feishu-mcp:1.0.2 registry.example.com/your-org/feishu-mcp:1.0.2
+docker tag feishu-mcp:1.0.3 registry.example.com/your-org/feishu-mcp:1.0.3
 docker login registry.example.com
-docker push registry.example.com/your-org/feishu-mcp:1.0.2
+docker push registry.example.com/your-org/feishu-mcp:1.0.3
 ```
 
 Set `IMAGE` to your actual pullable image. This example registry is not a published image address. Do not use untrusted images or put credentials in a Dockerfile.
@@ -248,7 +248,7 @@ docker run -d \
   --health-interval=30s \
   --health-timeout=5s \
   --health-retries=3 \
-  feishu-mcp:1.0.2
+  feishu-mcp:1.0.3
 
 docker ps --filter name=feishu-mcp
 curl -fsS http://127.0.0.1:8787/healthz
@@ -441,6 +441,12 @@ Enable ENABLE_WRITE and grant application Docx edit access. The existing feishu_
 
 Search covers supported body text blocks including text children of tables, not across blocks or the page title. Default selects the first match in API order. Limits: 20 matching blocks, 100 matches, 20 scan pages and 500 KB update data. Incomplete scans or protected matches prevent application. Removing all text from a block is not supported. Preview is also write-gated by policy. Revision checks and upstream collaborative editing do not guarantee multi-block transactional atomicity.
 
+### Delete document blocks by index (v1.0.3)
+
+Use `feishu_delete_document_blocks` to delete contiguous children of one parent with zero-based half-open indices: start_index=1 and end_index=3 deletes the second and third children. Omit parent_block_id for the root page. Indices refer to the parent children array, not the flattened list_document_blocks result.
+
+Preview with document_id, optional parent_block_id, start_index, end_index and dry_run=true (default). Inspect targets, selected_block_ids, direct_count and subtree_count; descendants are also deleted. Confirm with identical range, dry_run=false, expected_revision_id from document_revision_id and preview_hash. Application identity only, write flag and admin policy required. Limits: 50 direct children, 200 total including descendants, 20 scan pages. Direct structural table/grid children are not supported; a whole table block may be selected. status=completed means read-back verification passed; if unconfirmed, inspect the latest document before any retry. This does not delete the document file or provide automatic rollback or atomic delete-and-insert.
+
 ## Operations and security
 
 - Only trusted administrators should know the independent passwords. Use least privilege; `ENABLE_WRITE=false` is the default safety ceiling. The operator manages TLS, proxy and egress networking.
@@ -498,4 +504,4 @@ This project uses the [MIT License](LICENSE). Contributions are welcome; see [CO
 
 ## GitHub Actions and image publication
 
-CI runs on pushes to main, pull requests targeting main and manual runs: Node.js/Edge regression, dependency audit, Docker build and isolated smoke test. Publishing a stable GitHub Release with a tag matching package.json (for example v1.0.2) reruns CI and publishes the tested Linux amd64 image to ghcr.io/<owner>/<repository>:1.0.2. The built-in GITHUB_TOKEN is used; no private Docker Hub credential is required. Only exact version tags are published; no automatic latest overwrite or server deployment. After the first release, verify package visibility and repository linkage in GitHub Packages; public pulls require a public package. Before publication, use the local build instructions above. Maintainers should protect main and release tags and enable private vulnerability reporting.
+CI runs on pushes to main, pull requests targeting main and manual runs: Node.js/Edge regression, dependency audit, Docker build and isolated smoke test. Publishing a stable GitHub Release with a tag matching package.json (for example v1.0.3) reruns CI and publishes the tested Linux amd64 image to ghcr.io/<owner>/<repository>:1.0.3. The built-in GITHUB_TOKEN is used; no private Docker Hub credential is required. Only exact version tags are published; no automatic latest overwrite or server deployment. After the first release, verify package visibility and repository linkage in GitHub Packages; public pulls require a public package. Before publication, use the local build instructions above. Maintainers should protect main and release tags and enable private vulnerability reporting.

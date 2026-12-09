@@ -57,10 +57,10 @@ test('search sends pagination in query and filter sort field selection in body',
 test('Base tool registration is write-gated and batch update destructive',()=>{
  for(const write of [false,true]){
   const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);
-  assert.equal(tools.size,write?98:52);
+  assert.equal(tools.size,write?99:52);
   assert.ok(tools.has('feishu_batch_get_records'));assert.ok(tools.has('feishu_list_base_views'));
   assert.equal(tools.has('feishu_create_base'),write);assert.equal(tools.has('feishu_batch_update_records'),write);
   if(write)assert.equal(tools.get('feishu_batch_update_records').annotations.destructiveHint,true);
-  assert.ok(![...tools.keys()].some(n=>n.includes('delete')));
+  assert.ok(![...tools.keys()].some(n=>n.includes('delete')&&n!=='feishu_delete_document_blocks'));
  }
 });

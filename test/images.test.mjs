@@ -74,5 +74,5 @@ test('mixed Markdown preflights images, maps placeholder IDs and reports partial
  await assert.rejects(docs.create({title:'bad',markdown:'image'}),/blocked/);assert.equal(calls.length,1);
 });
 test('image tools are write gated and replace is destructive',()=>{
- for(const write of [false,true]){const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);assert.equal(tools.size,write?98:52);assert.equal(tools.has('feishu_insert_document_image'),write);if(write)assert.equal(tools.get('feishu_replace_document_image').annotations.destructiveHint,true);}
+ for(const write of [false,true]){const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);assert.equal(tools.size,write?99:52);assert.equal(tools.has('feishu_insert_document_image'),write);if(write)assert.equal(tools.get('feishu_replace_document_image').annotations.destructiveHint,true);}
 });

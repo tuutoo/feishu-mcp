@@ -27,7 +27,7 @@ test('real MCP SDK client receives all three document reads using collision-free
  const [ct,st]=InMemoryTransport.createLinkedPair();
  try{
   await server.connect(st);await client.connect(ct);
-  const catalog=await client.listTools();assert.equal(catalog.tools.length,108);
+  const catalog=await client.listTools();assert.equal(catalog.tools.length,109);
   for(const [name,args] of [['feishu_read_document',{document_id:'doc_a'}],['feishu_read_wiki_document',{node_token:'node_a'}],['feishu_user_read_document',{document_id:'doc_a'}]]){
    const result=await client.callTool({name,arguments:args});
    assert.notEqual(result.isError,true);assert.equal(result.content.length,1);assert.equal(result.content[0].type,'text');

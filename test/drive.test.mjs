@@ -53,9 +53,9 @@ test('Drive operations use expected paths and query/body fields, reject invalid 
 test('Drive write tools require ENABLE_WRITE and move marked destructive',()=>{
  for(const write of [false,true]){
   const tools=new Map();registerTools({registerTool:(name,opts)=>tools.set(name,opts)},{},write);
-  assert.equal(tools.size,write?98:52);
+  assert.equal(tools.size,write?99:52);
   for(const name of ['feishu_create_folder','feishu_copy_file','feishu_move_file'])assert.equal(tools.has(name),write);
-  assert.ok(tools.has('feishu_search_files'));assert.ok(![...tools.keys()].some(name=>name.includes('delete')));
+  assert.ok(tools.has('feishu_search_files'));assert.ok(![...tools.keys()].some(name=>name.includes('delete')&&name!=='feishu_delete_document_blocks'));
   if(write)assert.equal(tools.get('feishu_move_file').annotations.destructiveHint,true);
  }
 });
