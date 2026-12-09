@@ -1,0 +1,21 @@
+{
+  "name": "feishu-mcp",
+  "version": "1.0.1",
+  "description": "Single-owner Feishu remote MCP server",
+  "scripts": {
+    "test": "node --test",
+    "start": "node --env-file=.env src/server.mjs",
+    "setup": "node src/setup.mjs",
+    "test:browser": "node --test test/browser.test.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "express": "5.3.0",
+    "zod": "4.6.7"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

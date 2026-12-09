@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feishu MCP · 管理后台</title><link rel="stylesheet" href="/admin/style.css"><script src="/admin/app.js" defer></script></head>
+<body><header><div><span class="eyebrow">FEISHU / LARK MCP</span><h1>服务管理后台</h1><p id="subtitle">独立管理员身份验证</p></div><button id="logout" hidden>退出登录</button></header>
+<main><section id="login" class="panel"><h2>管理员登录</h2><p>使用独立的 ADMIN_PASSWORD，而非 Lark App Secret 或 MCP 授权密码。</p><form id="login-form"><label for="password">管理密码</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">登录</button></form></section>
+<p id="notice" role="status"></p>
+<div id="dashboard" hidden>
+<section class="stats" id="stats"></section>
+<section class="panel"><div class="section-head"><div><h2>工具权限</h2><p>模块开关与工具开关同时生效；Docker 写入限制优先。</p></div><button id="save">保存策略</button></div><div id="modules" class="modules"></div><div class="toolbar"><input id="search" placeholder="搜索工具名或功能模块" aria-label="搜索工具"><select id="group" aria-label="功能模块"></select><button id="refresh">刷新</button></div><div class="tablewrap"><table><thead><tr><th>工具</th><th>类型</th><th>单项启用</th><th>保存后状态</th></tr></thead><tbody id="tools"></tbody></table></div></section>
+<section class="panel" id="client-section"><div class="section-head"><div><h2>OAuth 客户端</h2><p>管理 ChatGPT、Gemini 等客户端的 MCP 连接与授权。</p></div><span id="client-summary" class="muted"></span></div><div id="clients"></div></section>
+<section class="panel" id="personal-section"><div class="section-head"><div><h2>个人身份授权</h2><p>每条 MCP 授权独立绑定个人身份，仅开放已授权的只读工具。</p></div></div><div id="personal-info"></div><div id="personal"></div></section>
+<section class="panel"><div class="section-head"><div><h2>连接检查</h2><p>仅验证应用凭据；不代表所有资源均有权限。</p></div><button id="check">检查 Lark API</button></div><p id="check-result"></p></section>
+<section class="panel"><h2>最近调用</h2><p>仅记录工具名称、时间、耗时及结果，不保存参数、正文或令牌。重启后清零。</p><div class="tablewrap"><table><thead><tr><th>时间</th><th>工具</th><th>结果</th><th>耗时</th></tr></thead><tbody id="events"></tbody></table></div></section>
+</div></main></body></html>
